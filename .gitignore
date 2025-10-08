@@ -1,0 +1,11 @@
+*.zip
+.DS_Store
+Thumbs.db
+*.log
+*.swp
+.idea/
+.vscode/
+.metals/
+target/
+out/
+
