@@ -3,7 +3,27 @@ ThisBuild / scalaVersion := "3.7.2"
 lazy val root = (project in file("."))
   .settings(
     name := "smol",
-    organization := "com.example",
+    organization := "io.github.ravjot",
+    version := "0.1.0-SNAPSHOT",
+
+    // Publishing metadata
+    licenses := Seq("MIT" -> url("https://opensource.org/licenses/MIT")),
+    homepage := Some(url("https://github.com/ravjot/smol")),
+    scmInfo := Some(
+      ScmInfo(
+        url("https://github.com/ravjot/smol"),
+        "scm:git@github.com:ravjot/smol.git"
+      )
+    ),
+    developers := List(
+      Developer(
+        id = "ravjot",
+        name = "rav",
+        email = "",
+        url = url("https://github.com/ravjot")
+      )
+    ),
+
     Test / fork := true,
     Test / javaOptions += "--add-modules=jdk.httpserver",
     libraryDependencies ++= Seq(
