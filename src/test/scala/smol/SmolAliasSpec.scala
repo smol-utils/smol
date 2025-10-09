@@ -5,10 +5,10 @@ import java.nio.file.Files
 
 class SmolAliasSpec extends AnyFunSuite with TestSupport:
 
-  test("extensionless /about serves about.html with text/html (alias server)") {
+  test("extensionless /about serves about.html with text/html") {
     withTempSite { root =>
       Files.writeString(root.resolve("about.html"), "<p>about</p>")
-      val s = Smol.startWithAliases(dir = root.toString, host = "127.0.0.1", port = 0, log = false)
+      val s = Smol.start(Config(dir = root.toString, host = "127.0.0.1", port = 0, logEnabled = false))
       try
         val base = s"http://127.0.0.1:${s.getAddress.getPort}"
         val (status, headers, body) = httpGet(s"$base/about")
@@ -19,10 +19,10 @@ class SmolAliasSpec extends AnyFunSuite with TestSupport:
     }
   }
 
-  test("HEAD /about returns headers without a body (alias server)") {
+  test("HEAD /about returns headers without a body") {
     withTempSite { root =>
       Files.writeString(root.resolve("about.html"), "HEAD OK")
-      val s = Smol.startWithAliases(dir = root.toString, host = "127.0.0.1", port = 0, log = false)
+      val s = Smol.start(Config(dir = root.toString, host = "127.0.0.1", port = 0, logEnabled = false))
       try
         val base = s"http://127.0.0.1:${s.getAddress.getPort}"
         val (status, _, body) = httpHead(s"$base/about")

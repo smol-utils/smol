@@ -5,16 +5,10 @@ import java.nio.file.Files
 
 class SmolSmokeSpec extends AnyFunSuite with TestSupport:
 
-  test("placeholder (tests enabled in PR3)") {
-    // Tests will be enabled when Config/Logger/Clock are added
-  }
-
-  // TODO: Enable in PR3 when Config is added
-  /*
   test("GET / serves index.html (wiring sanity)") {
     withTempSite { root =>
       Files.writeString(root.resolve("index.html"), "<h1>home</h1>")
-      val s = Smol.start(Smol.Config(dir = root.toString, host = "127.0.0.1", port = 0, logEnabled = false))
+      val s = Smol.start(Config(dir = root.toString, host = "127.0.0.1", port = 0, logEnabled = false))
       try
         val base = s"http://127.0.0.1:${s.getAddress.getPort}"
         val (status, _, body) = httpGet(s"$base/")
@@ -26,7 +20,7 @@ class SmolSmokeSpec extends AnyFunSuite with TestSupport:
 
   test("GET /missing.html -> 404 from SimpleFileServer") {
     withTempSite { root =>
-      val s = Smol.start(Smol.Config(dir = root.toString, host = "127.0.0.1", port = 0, logEnabled = false))
+      val s = Smol.start(Config(dir = root.toString, host = "127.0.0.1", port = 0, logEnabled = false))
       try
         val base = s"http://127.0.0.1:${s.getAddress.getPort}"
         val (status, _, _) = httpGet(s"$base/missing.html")
@@ -34,4 +28,3 @@ class SmolSmokeSpec extends AnyFunSuite with TestSupport:
       finally s.stop(0)
     }
   }
-  */
