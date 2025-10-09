@@ -8,7 +8,7 @@ class SmolHeadersSpec extends AnyFunSuite with TestSupport:
   test("alias responses set Cache-Control:no-store and X-Content-Type-Options:nosniff") {
     withTempSite { root =>
       Files.writeString(root.resolve("page.html"), "ok")
-      val s = Smol.startWithAliases(dir = root.toString, host = "127.0.0.1", port = 0, log = false)
+      val s = Smol.start(Config(dir = root.toString, host = "127.0.0.1", port = 0, logEnabled = false))
       try
         val base = s"http://127.0.0.1:${s.getAddress.getPort}"
         val (status, headers, _) = httpGet(s"$base/page")

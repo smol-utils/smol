@@ -8,7 +8,7 @@ class SmolBasicSpec extends AnyFunSuite with TestSupport:
   test("GET / serves index.html (200)") {
     withTempSite { root =>
       Files.writeString(root.resolve("index.html"), "<h1>home</h1>")
-      val s = Smol.startBasic(dir = root.toString, host = "127.0.0.1", port = 0, log = false)
+      val s = Smol.start(Config(dir = root.toString, host = "127.0.0.1", port = 0, logEnabled = false))
       try
         val base = s"http://127.0.0.1:${s.getAddress.getPort}"
         val (status, _, body) = httpGet(s"$base/")
@@ -21,7 +21,7 @@ class SmolBasicSpec extends AnyFunSuite with TestSupport:
   test("GET /page.html returns file (200)") {
     withTempSite { root =>
       Files.writeString(root.resolve("page.html"), "OK")
-      val s = Smol.startBasic(dir = root.toString, host = "127.0.0.1", port = 0, log = false)
+      val s = Smol.start(Config(dir = root.toString, host = "127.0.0.1", port = 0, logEnabled = false))
       try
         val base = s"http://127.0.0.1:${s.getAddress.getPort}"
         val (status, _, body) = httpGet(s"$base/page.html")
@@ -34,7 +34,7 @@ class SmolBasicSpec extends AnyFunSuite with TestSupport:
   test("HEAD /page.html returns headers and no body (200)") {
     withTempSite { root =>
       Files.writeString(root.resolve("page.html"), "HEAD")
-      val s = Smol.startBasic(dir = root.toString, host = "127.0.0.1", port = 0, log = false)
+      val s = Smol.start(Config(dir = root.toString, host = "127.0.0.1", port = 0, logEnabled = false))
       try
         val base = s"http://127.0.0.1:${s.getAddress.getPort}"
         val (status, headers, body) = httpHead(s"$base/page.html")
@@ -47,22 +47,10 @@ class SmolBasicSpec extends AnyFunSuite with TestSupport:
 
   test("GET /missing.html → 404 (delegated)") {
     withTempSite { root =>
-      val s = Smol.startBasic(dir = root.toString, host = "127.0.0.1", port = 0, log = false)
+      val s = Smol.start(Config(dir = root.toString, host = "127.0.0.1", port = 0, logEnabled = false))
       try
         val base = s"http://127.0.0.1:${s.getAddress.getPort}"
         val (status, _, _) = httpGet(s"$base/missing.html")
-        assert(status == 404)
-      finally s.stop(0)
-    }
-  }
-
-  test("GET /about (no extension) is 404 on basic server") {
-    withTempSite { root =>
-      Files.writeString(root.resolve("about.html"), "<p>about</p>")
-      val s = Smol.startBasic(dir = root.toString, host = "127.0.0.1", port = 0, log = false)
-      try
-        val base = s"http://127.0.0.1:${s.getAddress.getPort}"
-        val (status, _, _) = httpGet(s"$base/about")
         assert(status == 404)
       finally s.stop(0)
     }
