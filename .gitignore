@@ -3,9 +3,17 @@
 Thumbs.db
 *.log
 *.swp
+
+# IDE
 .idea/
 .vscode/
 .metals/
-target/
-out/
 
+# sbt / Scala build artifacts
+target/
+.bloop/
+project/metals.sbt
+project/project/
+
+# Generated output
+out/

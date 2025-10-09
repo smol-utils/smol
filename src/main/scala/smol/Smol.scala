@@ -35,25 +35,30 @@ object Smol:
 
     val fileHandler = SimpleFileServer.createFileHandler(root)
 
-    // TODO(human): Implement the aliasing handler that wraps fileHandler.
-    // This handler should:
-    // 1. Get the request path from ex.getRequestURI.getPath
-    // 2. Check if path has no trailing slash AND no dot (extension)
-    // 3. If true, try to find path + ".html" in the root directory
-    // 4. If the .html file exists (and is within root for security), serve it
-    // 5. Otherwise, delegate to fileHandler for normal file serving
-    //
-    // Security note: Use .normalize() and check .startsWith(root) to prevent
-    // path traversal attacks (e.g., requests like "/../etc/passwd")
-    //
-    // The handler type is: HttpHandler, which is (HttpExchange) => Unit in Scala
-    // Use Files.isRegularFile(path) to check if a file exists
-    // Use Files.readAllBytes(path) to read file contents
-    // Set Content-Type header: ex.getResponseHeaders.set("Content-Type", "text/html; charset=utf-8")
-    // Send response: ex.sendResponseHeaders(200, bytes.length)
-    // Write body: ex.getResponseBody.write(bytes) then close()
- 
-    val aliasingHandler: HttpHandler = ???
+    val aliasingHandler: HttpHandler = (ex: HttpExchange) =>
+      val path   = Option(ex.getRequestURI.getPath).getOrElse("/")
+      val method = ex.getRequestMethod
+
+      // Only alias if not a directory and no explicit extension
+      if !path.endsWith("/") && !path.contains(".") then
+        val candidate = root.resolve(path.stripPrefix("/") + ".html").normalize()
+        val withinRoot = candidate.startsWith(root)
+        if withinRoot && Files.isRegularFile(candidate) then
+          val bytes =
+            if method == "HEAD" then Array.emptyByteArray
+            else Files.readAllBytes(candidate)
+
+          val h = ex.getResponseHeaders
+          h.set("Content-Type", "text/html; charset=utf-8")
+          h.set("Cache-Control", "no-store")
+          h.set("X-Content-Type-Options", "nosniff")
+          ex.sendResponseHeaders(200, bytes.length)
+          val os = ex.getResponseBody
+          try os.write(bytes)
+          finally os.close()
+
+      // fallback: use standard JDK static handler
+      fileHandler.handle(ex)
 
     server.createContext("/", aliasingHandler)
     server.setExecutor(null)
