@@ -31,7 +31,7 @@ Using defaults (serves `./out` on `127.0.0.1:3030` with logging):
 // build.sbt
 lazy val serve = taskKey[Unit]("Start dev server")
 serve := {
-  val server = (Compile / runMain).toTask(" smol.Main").value
+  (Compile / runMain).toTask(" smol.Main").value
 }
 ```
 
@@ -49,7 +49,7 @@ serve := {
     logEnabled = false,
     dir = "dist"
   ))
-  Thread.currentThread().join()
+  Thread.currentThread().join()  // Block until Ctrl-C
 }
 ```
 
@@ -63,7 +63,7 @@ import smol.{Smol, Config}
 
 @main def devServer(): Unit =
   Smol.start(Config(dir = "dist", port = 8080))
-  Thread.currentThread().join()
+  Thread.currentThread().join()  // Block until Ctrl-C
 ```
 
 ```scala
