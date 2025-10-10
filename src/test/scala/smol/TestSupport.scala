@@ -1,8 +1,8 @@
 package smol
 
-import java.net.http.{HttpClient, HttpRequest, HttpResponse}
+import java.net.http.{ HttpClient, HttpRequest, HttpResponse }
 import java.net.URI
-import java.nio.file.{Files, Path}
+import java.nio.file.{ Files, Path }
 import java.time.Duration
 
 /** Shared helpers for integration-style HTTP tests. */
@@ -25,7 +25,8 @@ trait TestSupport:
 
   /** Shared Java 11+ HTTP client for requests. */
   lazy val client: HttpClient =
-    HttpClient.newBuilder()
+    HttpClient
+      .newBuilder()
       .connectTimeout(Duration.ofSeconds(3))
       .followRedirects(HttpClient.Redirect.NORMAL)
       .build()
@@ -46,7 +47,6 @@ trait TestSupport:
     (res.statusCode(), headerMap(res), res.body())
 
   /** Convert Java header map to Scala Map[String,String] (first value only). */
-  private def headerMap(res: HttpResponse[?]): Map[String,String] =
+  private def headerMap(res: HttpResponse[?]): Map[String, String] =
     import scala.jdk.CollectionConverters.*
     res.headers().map().asScala.view.mapValues(_.get(0)).toMap
-

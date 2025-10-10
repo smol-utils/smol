@@ -10,7 +10,7 @@ class SmolHeadersSpec extends AnyFunSuite with TestSupport:
       Files.writeString(root.resolve("page.html"), "ok")
       val s = Smol.start(Config(dir = root.toString, host = "127.0.0.1", port = 0, logEnabled = false))
       try
-        val base = s"http://127.0.0.1:${s.getAddress.getPort}"
+        val base                 = s"http://127.0.0.1:${s.getAddress.getPort}"
         val (status, headers, _) = httpGet(s"$base/page")
         assert(status == 200)
         assert(headers.get("cache-control").contains("no-store"))
