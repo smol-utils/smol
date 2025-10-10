@@ -4,53 +4,102 @@
 
 > A minimal static file server written in Scala 3.
 
-smol is available as an sbt/scala-cli plugin and as a lightweight library that can be embedded into other Scala projects.
+smol is a lightweight library that can be embedded into Scala projects, eliminating the need for npm or Python-based static file servers during development.
+
+For a detailed history of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
-### Roadmap
+## Quick Start
 
-**Basic Server - Implemented**
+Add smol to your Scala project:
 
-- Serve files from a configurable directory (default: `out/`) using Java’s built-in `SimpleFileServer`.
+```scala
+// build.sbt
+libraryDependencies += "io.github.smol-utils" %% "smol" % "0.1.0"
+```
 
-- Provide default directory listing when no `index.html` is present.
+### Recommended: Custom Command Alias
 
-- Handle missing files gracefully and infer MIME types automatically via the JDK.
+Create a dedicated command so `sbt run` remains available for your own application.
 
-**Extensionless Routing - Implemented**
+**Option 1: Task in build.sbt**
 
-- Support extensionless routing (e.g., `/about` → `about.html`) for cleaner URLs.
+Using defaults (serves `./out` on `127.0.0.1:3030` with logging):
 
-- Show routing resolution in debug logs for transparency.
+```scala
+// build.sbt
+lazy val serve = taskKey[Unit]("Start dev server")
+serve := {
+  (Compile / runMain).toTask(" smol.Main").value
+}
+```
 
-**Logging - Implemented**
+With custom configuration:
 
-- Configurable logging levels: `off`, `basic`, `debug`, and `trace`.
+```scala
+// build.sbt
+import smol.{Smol, Config}
 
-- **basic** (default): method, path, status, and bytes sent.  
+lazy val serve = taskKey[Unit]("Start dev server")
+serve := {
+  Smol.start(Config(
+    host = "0.0.0.0",
+    port = 1024,
+    logEnabled = false,
+    dir = "dist"
+  ))
+  Thread.currentThread().join()  // Block until Ctrl-C
+}
+```
 
-  Example:  
+**Option 2: Separate main class in project/**
 
-  `GET /about 200 2.1KB`
+If you prefer keeping configuration separate from build logic:
 
-- **debug**: includes resolved target (`/about → about.html`) and 404s.  
+```scala
+// project/DevServer.scala
+import smol.{Smol, Config}
 
-- **trace**: adds request timing and selected headers for detailed inspection.
+@main def devServer(): Unit =
+  Smol.start(Config(dir = "dist", port = 8080))
+  Thread.currentThread().join()  // Block until Ctrl-C
+```
 
-- Library users can inject their own logger.
+```scala
+// build.sbt
+addCommandAlias("serve", "runMain devServer")
+```
 
-**Configuration - Implemented**
+Now run:
 
-- Support configuration options for `dir`, `port`, and log level.
+```bash
+sbt serve
+```
 
-- Provide an sbt/scala-cli alias (`smolServe`) for integrated development use.
+Your `out/` directory is now being served at `http://127.0.0.1:3030`.
 
-**File Watch and Auto Reload**
+### Alternative: Use sbt run
 
-- Detect changes in the served directory and trigger browser reload.
+If you don't have your own main class, you can use `sbt run` directly. Note that this may conflict with your application's own entry point if you add one later.
 
-- Use a lightweight Scala file watcher with no external dependencies.
+### Embedding in Your Application
+
+Use smol as a library within your own code (not via sbt tasks):
+
+```scala
+// In your application code, tests, or dev tools
+import smol.{Smol, Config}
+
+val server = Smol.start(Config(
+  dir = "dist",
+  port = 8080,
+  logEnabled = true
+))
+
+// Server runs in background, continues executing your code
+// Use server.stop(0) to shut down when done
+```
 
 ---
 
@@ -80,18 +129,7 @@ val server = Smol.start(Config(
 | `dir` | `String` | `"out"` | Directory to serve files from |
 | `host` | `String` | `"127.0.0.1"` | Host to bind to (`0.0.0.0` for all interfaces) |
 | `port` | `Int` | `3030` | Port to listen on |
-| `logEnabled` | `Boolean` | `true` | Enable request/response logging |
-
-### CLI Argument Parsing
-
-```scala
-// Parse command-line arguments
-val config = Smol.parseArgs(args)
-val server = Smol.start(config)
-
-// Supports: --port, --dir, --host, --no-log
-// Example: --port 8080 --dir build --no-log
-```
+| `logEnabled` | `Boolean` | `true` | Enable/disable request logging to console |
 
 ### Custom Logger
 
@@ -123,28 +161,40 @@ Built-in loggers:
 
 ### FAQ
 
-**Why not just use `jwebserver`?**
-`jwebserver` is excellent for one-off static hosting.
-**smol** wraps the same `SimpleFileServer` foundation but adds:
-- Extensionless routing for cleaner URLs (`/about` → `about.html`)
-- Structured, configurable logs with routing visibility
-- Optional file watching and auto-reload
-- Integration as an sbt/scala-cli plugin or embeddable library
+**Why would I use this instead of `npx serve` or `python -m http.server`?**
 
-If you only need a quick throwaway server, and don't need the extra features of `smol`, `jwebserver` is perfect.  
+If you're working on a Scala project, smol means **zero external dependencies**:
+- No Node.js/npm installation required
+- No Python required
+- Runs entirely on the JVM you already have
+- Integrates seamlessly into your sbt workflow
+
+For Scala developers building static sites, Scala.js apps, or documentation, smol keeps your toolchain pure Scala.
+
+---
+
+**Why not just use `jwebserver`?**
+
+`jwebserver` is excellent for one-off static hosting. **smol** wraps the same `SimpleFileServer` foundation but adds:
+- Extensionless routing for cleaner URLs (`/about` → `about.html`)
+- Injectable custom loggers for testing and monitoring
+- Embeddable library API for programmatic use
+- Integration as a Scala project dependency
+
+If you only need a quick throwaway server with no special features, `jwebserver` is perfect.
 
 ---
 
 **How should I use smol?**
 
-Each distribution targets a different workflow boundary - from build integration to programmatic use.
+smol is a single library that can be used in two ways:
 
-| Form | Who it's for | Example Command / Entry Point | Integration Style | Example Use Cases |
-|------|---------------|-------------------------------|-------------------|-------------------|
-| **Library** | Tooling authors or test harnesses | `Smol.start(Config(...))` | Programmatic API | Use in integration tests, embed in dev tools or DSL-to-HTML generators, or spin up local servers inside apps |
-| **sbt / scala-cli Plugin** | Scala developers previewing local output | `sbt smolServe` or Scala CLI task | Integrated into your build | Preview Scala.js output, static site builds, or docs generated by mdoc or custom build tasks |
+| Usage Pattern | Who it's for | Example | Use Cases |
+|---------------|--------------|---------|-----------|
+| **Build Integration** | Scala developers previewing local output | `sbt serve` (custom alias) | Preview Scala.js output, static site builds, or docs generated by mdoc |
+| **Programmatic API** | Tooling authors or test harnesses | `Smol.start(Config(...))` | Embed in dev tools, DSL-to-HTML generators, or integration tests |
 
-Both use the same codepath - a minimal wrapper around Java's `SimpleFileServer` - keeping the behavior consistent across plugin and API usage.
+Both patterns use the same lightweight wrapper around Java's `SimpleFileServer`.
 
 ---
 
@@ -170,5 +220,4 @@ If you need full HTTPS, caching, or compression, put a real proxy (like Caddy or
 
 **Will smol have a standalone CLI?**
 
-Possibly in the future. For now, smol focuses on being a library and sbt/scala-cli plugin for Scala developers.
-A standalone CLI would require packaging (GraalVM native-image or similar) and distribution infrastructure. If there's demand, this could be explored as a future enhancement.
+Possibly in the future. For now, smol focuses on being a library for Scala developers. A standalone CLI would require packaging (GraalVM native-image or similar) and distribution infrastructure. If there's demand, this could be explored as a future enhancement.
