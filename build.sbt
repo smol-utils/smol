@@ -3,16 +3,16 @@ ThisBuild / scalaVersion := "3.7.2"
 lazy val root = (project in file("."))
   .settings(
     name := "smol",
-    organization := "io.github.ravjot",
+    organization := "io.github.smol-utils",
     version := "0.1.0-SNAPSHOT",
 
     // Publishing metadata
     licenses := Seq("MIT" -> url("https://opensource.org/licenses/MIT")),
-    homepage := Some(url("https://github.com/ravjot/smol")),
+    homepage := Some(url("https://github.com/smol-utils/smol")),
     scmInfo := Some(
       ScmInfo(
-        url("https://github.com/ravjot/smol"),
-        "scm:git@github.com:ravjot/smol.git"
+        url("https://github.com/smol-utils/smol"),
+        "scm:git@github.com:smol-utils/smol.git"
       )
     ),
     developers := List(
@@ -20,7 +20,7 @@ lazy val root = (project in file("."))
         id = "ravjot",
         name = "rav",
         email = "",
-        url = url("https://github.com/ravjot")
+        url = url("https://github.com/smol-utils")
       )
     ),
 
