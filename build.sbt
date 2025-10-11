@@ -24,6 +24,11 @@ lazy val root = (project in file("."))
       )
     ),
 
+    // Publishing configuration
+    publishTo := sonatypePublishToBundle.value,
+    sonatypeCredentialHost := "central.sonatype.com",
+    sonatypeRepository := "https://central.sonatype.com/api/v1/publisher",
+
     Test / fork := true,
     Test / javaOptions += "--add-modules=jdk.httpserver",
     libraryDependencies ++= Seq(
