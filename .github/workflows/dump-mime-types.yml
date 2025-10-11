@@ -1,4 +1,4 @@
-name: Dump MIME Types
+name: Dump MIME Types (print only)
 
 on:
   push:
@@ -6,23 +6,20 @@ on:
 
 jobs:
   dump:
-    name: Dump content-types.properties for Java 18 and 21
+    name: Dump MIME table for Java 18 and 21
     runs-on: ubuntu-latest
     strategy:
       matrix:
         java: [ '18', '21' ]
 
     steps:
-    - name: Check out repo
-      uses: actions/checkout@v4
-
     - name: Set up JDK ${{ matrix.java }}
       uses: actions/setup-java@v5
       with:
         java-version: ${{ matrix.java }}
         distribution: temurin
 
-    - name: Dump MIME table at runtime
+    - name: Print MIME table at runtime
       run: |
         cat > DumpMime.java <<'EOF'
         import java.lang.reflect.Field;
@@ -34,9 +31,9 @@ jobs:
           public static void main(String[] args) throws Exception {
             MimeTable mt = MimeTable.getDefaultTable();
             Enumeration<MimeEntry> en = mt.elements();
-            List<String> out = new ArrayList<>();
             Field extField = MimeEntry.class.getDeclaredField("file_ext");
             extField.setAccessible(true);
+            List<String> out = new ArrayList<>();
 
             while (en.hasMoreElements()) {
               MimeEntry e = en.nextElement();
@@ -46,18 +43,12 @@ jobs:
             }
 
             Collections.sort(out);
+            System.out.println("------ MIME table for Java " + System.getProperty("java.version") + " ------");
             out.forEach(System.out::println);
+            System.out.println("---------------------------------------------------");
           }
         }
         EOF
 
         javac --add-exports java.base/sun.net.www=ALL-UNNAMED DumpMime.java
-        echo "------ MIME table for Java ${{ matrix.java }} ------"
-        java --add-exports java.base/sun.net.www=ALL-UNNAMED DumpMime | tee mime-java${{ matrix.java }}.txt
-        echo "---------------------------------------------------"
-
-    - name: Upload MIME table artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: mime-java${{ matrix.java }}
-        path: mime-java${{ matrix.java }}.txt
+        java --add-exports java.base/sun.net.www=ALL-UNNAMED DumpMime
