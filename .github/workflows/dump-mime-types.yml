@@ -26,13 +26,18 @@ jobs:
       run: |
         cat > DumpMime.java <<'EOF'
         import sun.net.www.MimeTable;
+        import sun.net.www.MimeEntry;
+
         public class DumpMime {
           public static void main(String[] args) {
             MimeTable mt = MimeTable.getDefaultTable();
             var it = mt.elements();
             while (it.hasMoreElements()) {
-              var e = it.nextElement();
-              System.out.println(e.getExtension() + "=" + e.getType());
+              MimeEntry e = (MimeEntry) it.nextElement();
+              // Works on Java 18 & 21
+              String ext = e.getFileExtension();
+              if (ext == null) ext = "(none)";
+              System.out.println(ext + "=" + e.getType());
             }
           }
         }
