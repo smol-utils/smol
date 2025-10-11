@@ -16,7 +16,7 @@ Add smol to your Scala project:
 
 ```scala
 // build.sbt
-libraryDependencies += "io.github.smol-utils" %% "smol" % "0.1.0"
+libraryDependencies += "org.smol-utils" %% "smol" % "0.1.0"
 ```
 
 ### Recommended: Custom Command Alias
