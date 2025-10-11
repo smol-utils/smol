@@ -1,41 +1,35 @@
-2025-10-11T15:17:33.4428872Z ##[group]Run cat > DumpMime.java <<'EOF'
-2025-10-11T15:17:33.4429312Z [36;1mcat > DumpMime.java <<'EOF'[0m
-2025-10-11T15:17:33.4429619Z [36;1mimport java.lang.reflect.Field;[0m
-2025-10-11T15:17:33.4429930Z [36;1mimport java.util.*;[0m
-2025-10-11T15:17:33.4430207Z [36;1mimport sun.net.www.MimeTable;[0m
-2025-10-11T15:17:33.4430519Z [36;1mimport sun.net.www.MimeEntry;[0m
-2025-10-11T15:17:33.4430806Z [36;1m[0m
-2025-10-11T15:17:33.4431027Z [36;1mpublic class DumpMime {[0m
-2025-10-11T15:17:33.4431392Z [36;1m  public static void main(String[] args) throws Exception {[0m
-2025-10-11T15:17:33.4431798Z [36;1m    MimeTable mt = MimeTable.getDefaultTable();[0m
-2025-10-11T15:17:33.4432166Z [36;1m    Enumeration<MimeEntry> en = mt.elements();[0m
-2025-10-11T15:17:33.4432597Z [36;1m    Field extField = MimeEntry.class.getDeclaredField("file_ext");[0m
-2025-10-11T15:17:33.4433038Z [36;1m    extField.setAccessible(true);[0m
-2025-10-11T15:17:33.4433373Z [36;1m    List<String> out = new ArrayList<>();[0m
-2025-10-11T15:17:33.4433728Z [36;1m[0m
-2025-10-11T15:17:33.4433968Z [36;1m    while (en.hasMoreElements()) {[0m
-2025-10-11T15:17:33.4434285Z [36;1m      MimeEntry e = en.nextElement();[0m
-2025-10-11T15:17:33.4434605Z [36;1m      String ext = (String) extField.get(e);[0m
-2025-10-11T15:17:33.4434943Z [36;1m      if (ext == null) ext = "(unknown)";[0m
-2025-10-11T15:17:33.4435251Z [36;1m      out.add(ext + "=" + e.getType());[0m
-2025-10-11T15:17:33.4435540Z [36;1m    }[0m
-2025-10-11T15:17:33.4435738Z [36;1m[0m
-2025-10-11T15:17:33.4436077Z [36;1m    Collections.sort(out);[0m
-2025-10-11T15:17:33.4436794Z [36;1m    System.out.println("------ MIME table for Java " + System.getProperty("java.version") + " ------");[0m
-2025-10-11T15:17:33.4437329Z [36;1m    out.forEach(System.out::println);[0m
-2025-10-11T15:17:33.4437718Z [36;1m    System.out.println("---------------------------------------------------");[0m
-2025-10-11T15:17:33.4438085Z [36;1m  }[0m
-2025-10-11T15:17:33.4438287Z [36;1m}[0m
-2025-10-11T15:17:33.4438480Z [36;1mEOF[0m
-2025-10-11T15:17:33.4438679Z [36;1m[0m
-2025-10-11T15:17:33.4438996Z [36;1mjavac --add-exports java.base/sun.net.www=ALL-UNNAMED DumpMime.java[0m
-2025-10-11T15:17:33.4439466Z [36;1mjava --add-exports java.base/sun.net.www=ALL-UNNAMED DumpMime[0m
-2025-10-11T15:17:33.4477186Z shell: /usr/bin/bash -e {0}
-2025-10-11T15:17:33.4477513Z env:
-2025-10-11T15:17:33.4477834Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/18.0.2-101/x64
-2025-10-11T15:17:33.4478353Z   JAVA_HOME_18_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/18.0.2-101/x64
-2025-10-11T15:17:33.4478734Z ##[endgroup]
-2025-10-11T15:17:34.0731920Z ##[error]Exception in thread "main" java.lang.NoSuchFieldException: file_ext
-2025-10-11T15:17:34.0741898Z 	at java.base/java.lang.Class.getDeclaredField(Class.java:2642)
-2025-10-11T15:17:34.0742612Z 	at DumpMime.main(DumpMime.java:10)
-2025-10-11T15:17:34.0766518Z ##[error]Process completed with exit code 1.
+- name: Print MIME table at runtime
+  run: |
+    cat > DumpMime.java <<'EOF'
+    import java.lang.reflect.Method;
+    import java.util.*;
+    import sun.net.www.MimeTable;
+    import sun.net.www.MimeEntry;
+
+    public class DumpMime {
+      public static void main(String[] args) throws Exception {
+        MimeTable mt = MimeTable.getDefaultTable();
+        Enumeration<MimeEntry> en = mt.elements();
+        List<String> out = new ArrayList<>();
+
+        // getExtensions() exists on modern JDKs (returns comma-separated list)
+        Method getExtensions = MimeEntry.class.getDeclaredMethod("getExtensions");
+        getExtensions.setAccessible(true);
+
+        while (en.hasMoreElements()) {
+          MimeEntry e = en.nextElement();
+          Object val = getExtensions.invoke(e);
+          String ext = (val == null || val.toString().isBlank()) ? "(unknown)" : val.toString();
+          out.add(ext + "=" + e.getType());
+        }
+
+        Collections.sort(out);
+        System.out.println("------ MIME table for Java " + System.getProperty("java.version") + " ------");
+        out.forEach(System.out::println);
+        System.out.println("---------------------------------------------------");
+      }
+    }
+    EOF
+
+    javac --add-exports java.base/sun.net.www=ALL-UNNAMED DumpMime.java
+    java --add-exports java.base/sun.net.www=ALL-UNNAMED DumpMime
