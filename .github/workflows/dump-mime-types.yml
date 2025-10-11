@@ -22,7 +22,7 @@ jobs:
         java-version: ${{ matrix.java }}
         distribution: 'temurin'
 
-        - name: Dump MIME table at runtime
+    - name: Dump MIME table at runtime
       run: |
         cat > DumpMime.java <<'EOF'
         import sun.net.www.MimeTable;
@@ -37,7 +37,14 @@ jobs:
           }
         }
         EOF
+
         javac --add-exports java.base/sun.net.www=ALL-UNNAMED DumpMime.java
         echo "------ MIME table for Java ${{ matrix.java }} ------"
-        java --add-exports java.base/sun.net.www=ALL-UNNAMED DumpMime | sort
+        java --add-exports java.base/sun.net.www=ALL-UNNAMED DumpMime | sort | tee mime-java${{ matrix.java }}.txt
         echo "---------------------------------------------------"
+
+    - name: Upload MIME table artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: mime-java${{ matrix.java }}
+        path: mime-java${{ matrix.java }}.txt
