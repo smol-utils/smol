@@ -6,7 +6,7 @@ on:
 
 jobs:
   dump:
-    name: Dump MIME table for Java 18 and 21
+    name: Dump content-types.properties for Java 18 and 21
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -25,23 +25,26 @@ jobs:
     - name: Dump MIME table at runtime
       run: |
         cat > DumpMime.java <<'EOF'
+        import java.lang.reflect.Field;
         import java.util.*;
         import sun.net.www.MimeTable;
         import sun.net.www.MimeEntry;
 
         public class DumpMime {
-          public static void main(String[] args) {
+          public static void main(String[] args) throws Exception {
             MimeTable mt = MimeTable.getDefaultTable();
             Enumeration<MimeEntry> en = mt.elements();
             List<String> out = new ArrayList<>();
+            Field extField = MimeEntry.class.getDeclaredField("file_ext");
+            extField.setAccessible(true);
+
             while (en.hasMoreElements()) {
               MimeEntry e = en.nextElement();
-              // MimeEntry has no extension accessor in newer JDKs,
-              // so infer it by reverse lookup.
-              String ext = mt.getExtension(e.getType());
+              String ext = (String) extField.get(e);
               if (ext == null) ext = "(unknown)";
               out.add(ext + "=" + e.getType());
             }
+
             Collections.sort(out);
             out.forEach(System.out::println);
           }
