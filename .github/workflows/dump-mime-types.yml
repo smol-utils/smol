@@ -1,0 +1,41 @@
+name: Dump MIME Types
+
+on:
+  push:
+    branches: [ ravjot-patch-1 ]
+
+jobs:
+  dump:
+    name: Dump content-types.properties for Java 18 and 21
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        java: [ '18', '21' ]
+
+    steps:
+    - name: Check out repo
+      uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
+
+    - name: Set up JDK ${{ matrix.java }}
+      uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5
+      with:
+        java-version: ${{ matrix.java }}
+        distribution: 'temurin'
+
+    - name: Extract and print MIME table
+      run: |
+        echo "=== Dumping MIME table for Java ${{ matrix.java }} ==="
+        echo "JAVA_HOME is $JAVA_HOME"
+        jimage extract \
+          --dir /tmp/mime-${{ matrix.java }} \
+          --include '.*content-types.properties' \
+          "$JAVA_HOME/lib/modules"
+        FILE="/tmp/mime-${{ matrix.java }}/java.base/sun/net/www/content-types.properties"
+        if [ -f "$FILE" ]; then
+          echo
+          echo "------ BEGIN content-types.properties (Java ${{ matrix.java }}) ------"
+          cat "$FILE"
+          echo "------ END content-types.properties (Java ${{ matrix.java }}) ------"
+        else
+          echo "content-types.properties not found in this JDK image."
+        fi
