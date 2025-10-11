@@ -1,35 +1,59 @@
-- name: Print MIME table at runtime
-  run: |
-    cat > DumpMime.java <<'EOF'
-    import java.lang.reflect.Method;
-    import java.util.*;
-    import sun.net.www.MimeTable;
-    import sun.net.www.MimeEntry;
+name: Dump MIME Types (print only)
 
-    public class DumpMime {
-      public static void main(String[] args) throws Exception {
-        MimeTable mt = MimeTable.getDefaultTable();
-        Enumeration<MimeEntry> en = mt.elements();
-        List<String> out = new ArrayList<>();
+on:
+  push:
+    branches: [ ravjot-patch-1 ]
+  pull_request:
+    branches: [ ravjot-patch-1 ]
 
-        // getExtensions() exists on modern JDKs (returns comma-separated list)
-        Method getExtensions = MimeEntry.class.getDeclaredMethod("getExtensions");
-        getExtensions.setAccessible(true);
+jobs:
+  dump:
+    name: Dump MIME table for Java 18 and 21
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        java: [ '18', '21' ]
 
-        while (en.hasMoreElements()) {
-          MimeEntry e = en.nextElement();
-          Object val = getExtensions.invoke(e);
-          String ext = (val == null || val.toString().isBlank()) ? "(unknown)" : val.toString();
-          out.add(ext + "=" + e.getType());
+    steps:
+    - name: Set up JDK ${{ matrix.java }}
+      uses: actions/setup-java@v5
+      with:
+        java-version: ${{ matrix.java }}
+        distribution: temurin
+
+    - name: Print MIME table at runtime
+      run: |
+        cat > DumpMime.java <<'EOF'
+        import java.lang.reflect.Method;
+        import java.util.*;
+        import sun.net.www.MimeTable;
+        import sun.net.www.MimeEntry;
+
+        public class DumpMime {
+          public static void main(String[] args) throws Exception {
+            MimeTable mt = MimeTable.getDefaultTable();
+            Enumeration<MimeEntry> en = mt.elements();
+            List<String> out = new ArrayList<>();
+
+            // getExtensions() exists in modern JDKs; returns comma-separated extensions
+            Method getExtensions = MimeEntry.class.getDeclaredMethod("getExtensions");
+            getExtensions.setAccessible(true);
+
+            while (en.hasMoreElements()) {
+              MimeEntry e = en.nextElement();
+              Object val = getExtensions.invoke(e);
+              String ext = (val == null || val.toString().isBlank()) ? "(unknown)" : val.toString();
+              out.add(ext + "=" + e.getType());
+            }
+
+            Collections.sort(out);
+            System.out.println("------ MIME table for Java " + System.getProperty("java.version") + " ------");
+            out.forEach(System.out::println);
+            System.out.println("---------------------------------------------------");
+          }
         }
+        EOF
 
-        Collections.sort(out);
-        System.out.println("------ MIME table for Java " + System.getProperty("java.version") + " ------");
-        out.forEach(System.out::println);
-        System.out.println("---------------------------------------------------");
-      }
-    }
-    EOF
-
-    javac --add-exports java.base/sun.net.www=ALL-UNNAMED DumpMime.java
-    java --add-exports java.base/sun.net.www=ALL-UNNAMED DumpMime
+        # Compile and run with internal package access
+        javac --add-exports java.base/sun.net.www=ALL-UNNAMED DumpMime.java
+        java --add-exports java.base/sun.net.www=ALL-UNNAMED DumpMime
