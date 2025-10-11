@@ -4,7 +4,7 @@ lazy val root = (project in file("."))
   .settings(
     name := "smol",
     organization := "org.smol-utils",
-    version := "0.1.0-SNAPSHOT",
+    version := "0.1.0",
 
     // Publishing metadata
     licenses := Seq("MIT" -> url("https://opensource.org/licenses/MIT")),
