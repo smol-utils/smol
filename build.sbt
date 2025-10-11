@@ -3,7 +3,7 @@ ThisBuild / scalaVersion := "3.7.2"
 lazy val root = (project in file("."))
   .settings(
     name := "smol",
-    organization := "io.github.smol-utils",
+    organization := "org.smol-utils",
     version := "0.1.0-SNAPSHOT",
 
     // Publishing metadata
