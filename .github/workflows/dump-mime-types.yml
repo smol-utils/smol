@@ -22,20 +22,22 @@ jobs:
         java-version: ${{ matrix.java }}
         distribution: 'temurin'
 
-    - name: Extract and print MIME table
+        - name: Dump MIME table at runtime
       run: |
-        echo "=== Dumping MIME table for Java ${{ matrix.java }} ==="
-        echo "JAVA_HOME is $JAVA_HOME"
-        jimage extract \
-          --dir /tmp/mime-${{ matrix.java }} \
-          --include '.*content-types.properties' \
-          "$JAVA_HOME/lib/modules"
-        FILE="/tmp/mime-${{ matrix.java }}/java.base/sun/net/www/content-types.properties"
-        if [ -f "$FILE" ]; then
-          echo
-          echo "------ BEGIN content-types.properties (Java ${{ matrix.java }}) ------"
-          cat "$FILE"
-          echo "------ END content-types.properties (Java ${{ matrix.java }}) ------"
-        else
-          echo "content-types.properties not found in this JDK image."
-        fi
+        cat > DumpMime.java <<'EOF'
+        import sun.net.www.MimeTable;
+        public class DumpMime {
+          public static void main(String[] args) {
+            MimeTable mt = MimeTable.getDefaultTable();
+            var it = mt.elements();
+            while (it.hasMoreElements()) {
+              var e = it.nextElement();
+              System.out.println(e.getExtension() + "=" + e.getType());
+            }
+          }
+        }
+        EOF
+        javac --add-exports java.base/sun.net.www=ALL-UNNAMED DumpMime.java
+        echo "------ MIME table for Java ${{ matrix.java }} ------"
+        java --add-exports java.base/sun.net.www=ALL-UNNAMED DumpMime | sort
+        echo "---------------------------------------------------"
