@@ -5,7 +5,6 @@ import com.sun.net.httpserver.SimpleFileServer
 import java.net.InetSocketAddress
 import java.nio.file.{ Files, Path }
 
-/** Configuration for the static file server. */
 final case class Config(
     dir: String = "out",
     host: String = "127.0.0.1",
@@ -13,22 +12,18 @@ final case class Config(
     logEnabled: Boolean = true,
 )
 
-/** Logging abstraction for testable output. */
 trait Logger:
   def log(msg: => String): Unit
 
 object Logger:
-  /** Logs to stdout. */
   object Console extends Logger:
     def log(msg: => String): Unit = println(msg)
 
-  /** No-op logger for silent operation. */
   object Noop extends Logger:
     def log(msg: => String): Unit = ()
 
 object Smol:
 
-  /** Parse CLI arguments into Config. */
   def parseArgs(args: Array[String], base: Config = Config()): Config =
     def opt(flag: String): Option[String] =
       val i  = args.indexOf(flag)
@@ -42,24 +37,19 @@ object Smol:
     val log  = !args.contains("--no-log")
     base.copy(port = port, dir = dir, host = host, logEnabled = log)
 
-  /** Start the static file server with extensionless routing. */
   def start(
       config: Config,
       logger: Logger = Logger.Console,
   ): HttpServer =
+    // 1. Set up paths and server
     val root   = Path.of(config.dir).toAbsolutePath.normalize()
     val server = HttpServer.create(new InetSocketAddress(config.host, config.port), 0)
 
-    server.createContext("/", buildHandler(root, config, logger))
-    server.setExecutor(null)
-    server.start()
-    if config.logEnabled then logger.log(s"[smol] Serving $root at http://${config.host}:${server.getAddress.getPort}")
-    Runtime.getRuntime.addShutdownHook(new Thread(() => server.stop(0)))
-    server
-
-  private def buildHandler(root: Path, config: Config, logger: Logger): HttpHandler =
+    // 2. Create file handler
     val fileHandler = SimpleFileServer.createFileHandler(root)
-    (ex: HttpExchange) =>
+
+    // 3. Register request handler
+    server.createContext("/", (ex: HttpExchange) =>
       val t0     = System.nanoTime()
       val method = ex.getRequestMethod
       val path   = Option(ex.getRequestURI.getPath).getOrElse("/")
@@ -71,26 +61,34 @@ object Smol:
         if !path.endsWith("/") && !path.contains(".") then
           val candidate = root.resolve(path.stripPrefix("/") + ".html").normalize()
           if candidate.startsWith(root) && Files.isRegularFile(candidate) then
-            serveAlias(ex, candidate, method)
+            // Serve the aliased .html file
+            val bytes = if method == "HEAD" then Array.emptyByteArray else Files.readAllBytes(candidate)
+            val h     = ex.getResponseHeaders
+            h.set("Content-Type", "text/html; charset=utf-8")
+            h.set("Cache-Control", "no-store")
+            h.set("X-Content-Type-Options", "nosniff")
+            ex.sendResponseHeaders(200, bytes.length)
+            val os = ex.getResponseBody
+            try os.write(bytes)
+            finally os.close()
             true
           else false
         else false
 
-      // fallback: delegate to standard file handler
+      // Fallback: delegate to standard file handler
       if !handled then fileHandler.handle(ex)
 
       // Log completion
       if config.logEnabled then
         val elapsed = System.nanoTime() - t0
         logger.log(s"[END] $method $path (${elapsed}ns)")
+    )
 
-  private def serveAlias(ex: HttpExchange, file: Path, method: String): Unit =
-    val bytes = if method == "HEAD" then Array.emptyByteArray else Files.readAllBytes(file)
-    val h     = ex.getResponseHeaders
-    h.set("Content-Type", "text/html; charset=utf-8")
-    h.set("Cache-Control", "no-store")
-    h.set("X-Content-Type-Options", "nosniff")
-    ex.sendResponseHeaders(200, bytes.length)
-    val os = ex.getResponseBody
-    try os.write(bytes)
-    finally os.close()
+    // 4. Configure and start server
+    server.setExecutor(null)
+    server.start()
+    if config.logEnabled then logger.log(s"[smol] Serving $root at http://${config.host}:${server.getAddress.getPort}")
+
+    // 5. Add shutdown hook
+    Runtime.getRuntime.addShutdownHook(new Thread(() => server.stop(0)))
+    server

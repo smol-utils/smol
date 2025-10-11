@@ -46,5 +46,3 @@ out:
 clean:
 	sbt clean
 	rm -rf out
-
-# End of Makefile
