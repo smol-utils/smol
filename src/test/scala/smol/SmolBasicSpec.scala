@@ -10,7 +10,7 @@ class SmolBasicSpec extends AnyFunSuite with TestSupport:
       Files.writeString(root.resolve("index.html"), "<h1>home</h1>")
       val s = Smol.start(Config(dir = root.toString, host = "127.0.0.1", port = 0, logEnabled = false))
       try
-        val base = s"http://127.0.0.1:${s.getAddress.getPort}"
+        val base              = s"http://127.0.0.1:${s.getAddress.getPort}"
         val (status, _, body) = httpGet(s"$base/")
         assert(status == 200)
         assert(body.contains("home"))
@@ -23,7 +23,7 @@ class SmolBasicSpec extends AnyFunSuite with TestSupport:
       Files.writeString(root.resolve("page.html"), "OK")
       val s = Smol.start(Config(dir = root.toString, host = "127.0.0.1", port = 0, logEnabled = false))
       try
-        val base = s"http://127.0.0.1:${s.getAddress.getPort}"
+        val base              = s"http://127.0.0.1:${s.getAddress.getPort}"
         val (status, _, body) = httpGet(s"$base/page.html")
         assert(status == 200)
         assert(body == "OK")
@@ -36,7 +36,7 @@ class SmolBasicSpec extends AnyFunSuite with TestSupport:
       Files.writeString(root.resolve("page.html"), "HEAD")
       val s = Smol.start(Config(dir = root.toString, host = "127.0.0.1", port = 0, logEnabled = false))
       try
-        val base = s"http://127.0.0.1:${s.getAddress.getPort}"
+        val base                    = s"http://127.0.0.1:${s.getAddress.getPort}"
         val (status, headers, body) = httpHead(s"$base/page.html")
         assert(status == 200)
         assert(body.isEmpty)
@@ -49,7 +49,7 @@ class SmolBasicSpec extends AnyFunSuite with TestSupport:
     withTempSite { root =>
       val s = Smol.start(Config(dir = root.toString, host = "127.0.0.1", port = 0, logEnabled = false))
       try
-        val base = s"http://127.0.0.1:${s.getAddress.getPort}"
+        val base           = s"http://127.0.0.1:${s.getAddress.getPort}"
         val (status, _, _) = httpGet(s"$base/missing.html")
         assert(status == 404)
       finally s.stop(0)
