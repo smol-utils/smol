@@ -92,5 +92,8 @@ object Smol:
     if config.logEnabled then logger.log(s"[smol] Serving $root at http://${config.host}:${server.getAddress.getPort}")
 
     // 5. Add shutdown hook
-    Runtime.getRuntime.addShutdownHook(new Thread(() => server.stop(0)))
+    Runtime.getRuntime.addShutdownHook(new Thread(() =>
+      try server.stop(0)
+      catch case _: InterruptedException => () // suppress Ctrl-C stack trace
+    ))
     server

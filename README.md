@@ -16,7 +16,7 @@ Add smol to your Scala project:
 
 ```scala
 // build.sbt
-libraryDependencies += "org.smol-utils" %% "smol" % "0.1.0"
+libraryDependencies += "org.smol-utils" %% "smol" % "0.1.1"
 ```
 
 ### Recommended: Custom Command Alias
@@ -31,57 +31,41 @@ Using defaults (serves `./out` on `127.0.0.1:3030` with logging):
 // build.sbt
 lazy val serve = taskKey[Unit]("Start dev server")
 serve := {
-  (Compile / runMain).toTask(" smol.Main").value
+  (Compile / runMain).toTask(" smol.runServer").value
 }
 ```
 
-With custom configuration:
+With custom configuration (using CLI flags):
 
 ```scala
 // build.sbt
-import smol.{Smol, Config}
-
 lazy val serve = taskKey[Unit]("Start dev server")
 serve := {
-  Smol.start(Config(
-    host = "0.0.0.0",
-    port = 1024,
-    logEnabled = false,
-    dir = "dist"
-  ))
-  Thread.currentThread().join()  // Block until Ctrl-C
+  (Compile / runMain).toTask(" smol.runServer --dir dist --port 8080 --host 0.0.0.0 --no-log").value
 }
 ```
 
-**Option 2: Separate main class in project/**
-
-If you prefer keeping configuration separate from build logic:
-
-```scala
-// project/DevServer.scala
-import smol.{Smol, Config}
-
-@main def devServer(): Unit =
-  Smol.start(Config(dir = "dist", port = 8080))
-  Thread.currentThread().join()  // Block until Ctrl-C
-```
-
-```scala
-// build.sbt
-addCommandAlias("serve", "runMain devServer")
-```
-
-Now run:
+You can then run:
 
 ```bash
 sbt serve
 ```
 
-Your `out/` directory is now being served at `http://127.0.0.1:3030`.
+Your `out/` directory will be served at `http://127.0.0.1:3030`.
 
 ### Alternative: Use sbt run
 
-If you don't have your own main class, you can use `sbt run` directly. Note that this may conflict with your application's own entry point if you add one later.
+If you don't have your own main class, you can use `sbt run` directly:
+
+```bash
+# With defaults
+sbt "runMain smol.runServer"
+
+# With custom flags
+sbt "runMain smol.runServer --dir dist --port 8080"
+```
+
+Note that this may conflict with your application's own entry point if you add one later.
 
 ### Embedding in Your Application
 
