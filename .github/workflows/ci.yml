@@ -28,7 +28,7 @@ jobs:
       uses: sbt/setup-sbt@3e125ece5c3e5248e18da9ed8d2cce3d335ec8dd # v1.1.14
 
     - name: Run tests
-      run: sbt test
+      run: make test
 
     - name: Check formatting
-      run: sbt scalafmtCheckAll
+      run: make lint

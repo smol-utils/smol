@@ -9,7 +9,7 @@ final case class Config(
     dir: String = "out",
     host: String = "127.0.0.1",
     port: Int = 3030,
-    logEnabled: Boolean = true,
+    logEnabled: Boolean = true
 )
 
 trait Logger:
@@ -39,7 +39,7 @@ object Smol:
 
   def start(
       config: Config,
-      logger: Logger = Logger.Console,
+      logger: Logger = Logger.Console
   ): HttpServer =
     // 1. Set up paths and server
     val root   = Path.of(config.dir).toAbsolutePath.normalize()
@@ -49,39 +49,41 @@ object Smol:
     val fileHandler = SimpleFileServer.createFileHandler(root)
 
     // 3. Register request handler
-    server.createContext("/", (ex: HttpExchange) =>
-      val t0     = System.nanoTime()
-      val method = ex.getRequestMethod
-      val path   = Option(ex.getRequestURI.getPath).getOrElse("/")
+    server.createContext(
+      "/",
+      (ex: HttpExchange) =>
+        val t0     = System.nanoTime()
+        val method = ex.getRequestMethod
+        val path   = Option(ex.getRequestURI.getPath).getOrElse("/")
 
-      if config.logEnabled then logger.log(s"[REQ] $method $path")
+        if config.logEnabled then logger.log(s"[REQ] $method $path")
 
-      // Try extensionless .html aliasing first
-      val handled =
-        if !path.endsWith("/") && !path.contains(".") then
-          val candidate = root.resolve(path.stripPrefix("/") + ".html").normalize()
-          if candidate.startsWith(root) && Files.isRegularFile(candidate) then
-            // Serve the aliased .html file
-            val bytes = if method == "HEAD" then Array.emptyByteArray else Files.readAllBytes(candidate)
-            val h     = ex.getResponseHeaders
-            h.set("Content-Type", "text/html; charset=utf-8")
-            h.set("Cache-Control", "no-store")
-            h.set("X-Content-Type-Options", "nosniff")
-            ex.sendResponseHeaders(200, bytes.length)
-            val os = ex.getResponseBody
-            try os.write(bytes)
-            finally os.close()
-            true
+        // Try extensionless .html aliasing first
+        val handled =
+          if !path.endsWith("/") && !path.contains(".") then
+            val candidate = root.resolve(path.stripPrefix("/") + ".html").normalize()
+            if candidate.startsWith(root) && Files.isRegularFile(candidate) then
+              // Serve the aliased .html file
+              val bytes = if method == "HEAD" then Array.emptyByteArray else Files.readAllBytes(candidate)
+              val h     = ex.getResponseHeaders
+              h.set("Content-Type", "text/html; charset=utf-8")
+              h.set("Cache-Control", "no-store")
+              h.set("X-Content-Type-Options", "nosniff")
+              ex.sendResponseHeaders(200, bytes.length)
+              val os = ex.getResponseBody
+              try os.write(bytes)
+              finally os.close()
+              true
+            else false
           else false
-        else false
 
-      // Fallback: delegate to standard file handler
-      if !handled then fileHandler.handle(ex)
+        // Fallback: delegate to standard file handler
+        if !handled then fileHandler.handle(ex)
 
-      // Log completion
-      if config.logEnabled then
-        val elapsed = System.nanoTime() - t0
-        logger.log(s"[END] $method $path (${elapsed}ns)")
+        // Log completion
+        if config.logEnabled then
+          val elapsed = System.nanoTime() - t0
+          logger.log(s"[END] $method $path (${elapsed}ns)")
     )
 
     // 4. Configure and start server
