@@ -16,72 +16,43 @@ Add smol to your Scala project:
 
 ```scala
 // build.sbt
-libraryDependencies += "org.smol-utils" %% "smol" % "0.1.0"
+libraryDependencies += "org.smol-utils" %% "smol" % "0.1.1"
 ```
 
-### Recommended: Custom Command Alias
+### Quick Start: Command Line
 
-Create a dedicated command so `sbt run` remains available for your own application.
+Run directly from the terminal with no setup required:
 
-**Option 1: Task in build.sbt**
+```bash
+# With defaults (serves ./out on 127.0.0.1:3030)
+sbt "runMain smol.runServer"
 
-Using defaults (serves `./out` on `127.0.0.1:3030` with logging):
+# With custom options
+sbt "runMain smol.runServer --port 8080 --dir dist"
+
+# All available options
+sbt "runMain smol.runServer --port 8080 --dir dist --host 0.0.0.0 --no-log"
+```
+
+### Optional: Create a Convenience Alias
+
+For repeated use, add a task to your `build.sbt`:
 
 ```scala
 // build.sbt
 lazy val serve = taskKey[Unit]("Start dev server")
 serve := {
-  (Compile / runMain).toTask(" smol.Main").value
+  (Compile / runMain).toTask(" smol.runServer --port 3030 --dir out").value
 }
 ```
 
-With custom configuration:
-
-```scala
-// build.sbt
-import smol.{Smol, Config}
-
-lazy val serve = taskKey[Unit]("Start dev server")
-serve := {
-  Smol.start(Config(
-    host = "0.0.0.0",
-    port = 1024,
-    logEnabled = false,
-    dir = "dist"
-  ))
-  Thread.currentThread().join()  // Block until Ctrl-C
-}
-```
-
-**Option 2: Separate main class in project/**
-
-If you prefer keeping configuration separate from build logic:
-
-```scala
-// project/DevServer.scala
-import smol.{Smol, Config}
-
-@main def devServer(): Unit =
-  Smol.start(Config(dir = "dist", port = 8080))
-  Thread.currentThread().join()  // Block until Ctrl-C
-```
-
-```scala
-// build.sbt
-addCommandAlias("serve", "runMain devServer")
-```
-
-Now run:
+Then simply run:
 
 ```bash
 sbt serve
 ```
 
-Your `out/` directory is now being served at `http://127.0.0.1:3030`.
-
-### Alternative: Use sbt run
-
-If you don't have your own main class, you can use `sbt run` directly. Note that this may conflict with your application's own entry point if you add one later.
+**Note:** The `runMain` approach works whether or not you have your own main class, since you're explicitly specifying `smol.runServer`.
 
 ### Embedding in Your Application
 
