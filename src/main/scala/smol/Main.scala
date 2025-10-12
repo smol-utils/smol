@@ -6,11 +6,11 @@ package smol
 
   // Validate directory exists
   if !java.nio.file.Files.exists(root) then
-    System.err.println(s"Error: Directory does not exist: ${config.dir}")
-    System.err.println(s"")
-    System.err.println(s"Options:")
-    System.err.println(s"  1. Create the directory: mkdir -p ${config.dir}")
-    System.err.println(s"  2. Specify a different directory: --dir <path>")
+    System.err.println(s"""Error: Directory does not exist: ${config.dir}
+
+Options:
+  1. Create the directory: mkdir -p ${config.dir}
+  2. Specify a different directory: --dir <path>""")
     System.exit(1)
 
   println("Starting smol server...")

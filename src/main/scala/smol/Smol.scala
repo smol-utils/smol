@@ -9,7 +9,7 @@ final case class Config(
     dir: String = "out",
     host: String = "127.0.0.1",
     port: Int = 3030,
-    logEnabled: Boolean = true
+    logEnabled: Boolean = true,
 )
 
 trait Logger:
@@ -39,7 +39,7 @@ object Smol:
 
   def start(
       config: Config,
-      logger: Logger = Logger.Console
+      logger: Logger = Logger.Console,
   ): HttpServer =
     // 1. Set up paths and server
     val root   = Path.of(config.dir).toAbsolutePath.normalize()
