@@ -7,9 +7,7 @@ on:
       - 'v*'
 
 permissions:
-  contents:
-    write
-
+  contents: write
 env:
   JAVA_VERSION: 21
 
