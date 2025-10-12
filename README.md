@@ -221,3 +221,9 @@ If you need full HTTPS, caching, or compression, put a real proxy (like Caddy or
 **Will smol have a standalone CLI?**
 
 Possibly in the future. For now, smol focuses on being a library for Scala developers. A standalone CLI would require packaging (GraalVM native-image or similar) and distribution infrastructure. If there's demand, this could be explored as a future enhancement.
+
+---
+
+**What MIME types does smol support?**
+
+MIME types are provided by the JDK's `SimpleFileServer`. Common web types (HTML, CSS, JS, PNG, JPG, etc.) are covered automatically. On Java 18, unknown extensions (including `.wasm`) are served as `application/octet-stream`. Java 21+ includes proper MIME type support for WebAssembly files.

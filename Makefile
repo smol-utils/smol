@@ -16,7 +16,7 @@ help:
 
 ## dev: Run the smol app via sbt (development server)
 dev:
-	sbt dev
+	sbt run
 
 ## test: Run Scala tests
 test:
@@ -24,27 +24,26 @@ test:
 
 ## watch: Continuous test run for fast feedback
 watch:
-	sbt watch
+	sbt ~testQuick
 
 ## ci: Local CI check (format + test)
 ci:
-	sbt ci
+	sbt scalafmtCheckAll test
 
-## fmt: Format Scala sources using scalafmt
-fmt:
-	sbt fmt
+## format: Format Scala sources using scalafmt
+format:
+	sbt scalafmtAll
 
 ## lint: Check that Scala sources are properly formatted
 lint:
-	sbt lint
+	sbt scalafmtCheckAll
 
-## out: Generate demo HTML/CSS/JS into ./out (optional)
-out:
-	sbt generateOut
+## demo: Generate demo HTML/CSS/JS into ./out (optional)
+demo:
+	sbt generateDemo
 
 ## clean: Remove build artifacts and ./out directory
 clean:
 	sbt clean
 	rm -rf out
-
-# End of Makefile
+	
