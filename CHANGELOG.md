@@ -8,10 +8,20 @@ All notable changes to smol are documented here.
 - Publishing metadata for Maven Central distribution
 - Quick Start guide with recommended custom alias pattern
 - FAQ comparing smol to npm serve and python http.server
+- Makefile serve target with Make-idiomatic variable support (PORT, DIR, HOST, NOLOG)
+- Clickable URL output in Main.scala with clearer startup messages
 
 ### Changed
 - Restructured documentation to prioritize custom command aliases over `sbt run`
 - Updated "How should I use smol?" table to reflect library-only approach
+- Reorganized README to show command-line usage first (sbt runMain), then optional convenience alias
+- Fixed README build.sbt examples to use runMain pattern (cannot import deps during build.sbt evaluation)
+- Removed project/DevServer.scala example (incompatible: sbt project/ uses Scala 2.12, smol is Scala 3 only)
+- Updated README version reference from 0.1.0 to 0.1.1
+- Improved error message to mention default directory
+
+### Fixed
+- Ctrl-C now exits cleanly without stack traces (catch InterruptedException in both shutdown hook and main thread)
 
 ## [0.1.0-SNAPSHOT]
 

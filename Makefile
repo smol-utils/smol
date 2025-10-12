@@ -18,6 +18,10 @@ help:
 dev:
 	sbt run
 
+## serve: Start smol server (use PORT=8080 DIR=dist HOST=0.0.0.0 to customize)
+serve:
+	sbt "runMain smol.runServer $(if $(PORT),--port $(PORT)) $(if $(DIR),--dir $(DIR)) $(if $(HOST),--host $(HOST)) $(if $(filter yes,$(NOLOG)),--no-log)"
+
 ## test: Run Scala tests
 test:
 	sbt test
