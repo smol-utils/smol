@@ -12,11 +12,34 @@ For a detailed history of changes, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Quick Start
 
+### Quick Start: No Project Needed
+
+With [coursier](https://get-coursier.io/) installed, run smol from any directory - no sbt project, no npm, no Python:
+
+```bash
+# Serve ./out on 127.0.0.1:3030
+cs launch org.smol-utils:smol_3:0.1.2 --main-class smol.runServer
+
+# Custom port and directory
+cs launch org.smol-utils:smol_3:0.1.2 --main-class smol.runServer -- --port 8080 --dir dist
+```
+
+Or build a local `smol` binary once and reuse it:
+
+```bash
+cs bootstrap org.smol-utils:smol_3:0.1.2 --main-class smol.runServer -o smol
+./smol --port 8080 --dir dist
+```
+
+Requires Java 18+. Homebrew installs the coursier binary as `coursier`; the commands are otherwise identical.
+
+### Quick Start: As a Library
+
 Add smol to your Scala project:
 
 ```scala
 // build.sbt
-libraryDependencies += "org.smol-utils" %% "smol" % "0.1.1"
+libraryDependencies += "org.smol-utils" %% "smol" % "0.1.2"
 ```
 
 ### Quick Start: Command Line
@@ -191,7 +214,7 @@ If you need full HTTPS, caching, or compression, put a real proxy (like Caddy or
 
 **Will smol have a standalone CLI?**
 
-Possibly in the future. For now, smol focuses on being a library for Scala developers. A standalone CLI would require packaging (GraalVM native-image or similar) and distribution infrastructure. If there's demand, this could be explored as a future enhancement.
+It already runs as one via coursier - see "Quick Start: No Project Needed" above. `cs launch` runs smol from Maven Central in any directory, and `cs bootstrap` produces a reusable local binary. A dedicated native binary (GraalVM native-image) may follow if there is demand.
 
 ---
 
