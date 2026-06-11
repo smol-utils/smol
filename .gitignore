@@ -17,3 +17,15 @@ project/project/
 
 # Generated output
 out/
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+AGENTS.md
+
+# Local working docs and artifacts (not part of the published project)
+CODE_REVIEW.md
+CODE_REVIEW_WALKTHROUGH.md
+RELEASE_NOTES_v0.1.0.md
+dist/

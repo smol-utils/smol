@@ -64,12 +64,15 @@ object Smol:
             val candidate = root.resolve(path.stripPrefix("/") + ".html").normalize()
             if candidate.startsWith(root) && Files.isRegularFile(candidate) then
               // Serve the aliased .html file
-              val bytes = if method == "HEAD" then Array.emptyByteArray else Files.readAllBytes(candidate)
-              val h     = ex.getResponseHeaders
+              val isHead = method == "HEAD"
+              val bytes  = if isHead then Array.emptyByteArray else Files.readAllBytes(candidate)
+              val h      = ex.getResponseHeaders
               h.set("Content-Type", "text/html; charset=utf-8")
               h.set("Cache-Control", "no-store")
               h.set("X-Content-Type-Options", "nosniff")
-              ex.sendResponseHeaders(200, bytes.length)
+              // sendResponseHeaders: -1 means "no body" (required for HEAD); 0 would mean chunked
+              val responseLength: Long = if isHead then -1L else bytes.length.toLong
+              ex.sendResponseHeaders(200, responseLength)
               val os = ex.getResponseBody
               try os.write(bytes)
               finally os.close()
