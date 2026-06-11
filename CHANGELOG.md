@@ -5,6 +5,7 @@ All notable changes to smol are documented here.
 ## [Unreleased]
 
 ### Added
+- `--spa` flag / `Config(spa = true)`: SPA fallback mode. Unmatched extensionless routes serve `index.html` (200) so client-side routes like `/users/123` work; paths with extensions still 404 normally
 - Publishing metadata for Maven Central distribution
 - Quick Start guide with recommended custom alias pattern
 - FAQ comparing smol to npm serve and python http.server
@@ -22,6 +23,7 @@ All notable changes to smol are documented here.
 
 ### Fixed
 - Ctrl-C now exits cleanly without stack traces (catch InterruptedException in both shutdown hook and main thread)
+- HEAD responses on aliased paths now send -1 content length per the HttpExchange contract, eliminating a JDK warning on every HEAD request
 
 ## [0.1.0-SNAPSHOT]
 
