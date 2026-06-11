@@ -72,6 +72,41 @@ val server = Smol.start(Config(
 // Use server.stop(0) to shut down when done
 ```
 
+### Embedding in a Watch-Mode Workflow (`sbt ~run`)
+
+For apps that generate static output (a site generator, Scala.js build, or docs tool), embed smol behind a CLI flag and run the whole loop with `sbt ~run`: every save regenerates the output, and the same server keeps serving it.
+
+```scala
+import smol.{Smol, Config}
+
+@main def run(args: String*): Unit =
+  generateSite() // write your output to ./out
+
+  if !args.contains("--serve") then return
+
+  val port = sys.props.get("smol.port").flatMap(_.toIntOption).getOrElse(3030)
+
+  // Each ~run cycle re-enters main while the server from the previous cycle
+  // is still bound to the port. Treat BindException as "already serving".
+  try
+    val server = Smol.start(Config(dir = "out", port = port))
+    sys.addShutdownHook(server.stop(0))
+  catch case _: java.net.BindException => ()
+```
+
+Run it with:
+
+```bash
+sbt -Dsmol.port=3030 '~run --serve'
+```
+
+The pieces that make this work:
+
+- **`--serve` flag**: production runs of your app skip the server entirely; only the dev loop starts it.
+- **`-Dsmol.port` system property**: lets a Makefile or CI override the port without touching code.
+- **`BindException` is expected, not an error**: the first `~run` cycle binds the port; later cycles find it taken because the original server is still up and serving the freshly regenerated files.
+- **Shutdown hook**: the server stops when sbt itself exits (Ctrl-C twice or `exit`).
+
 ---
 
 ## How to Use
