@@ -31,7 +31,7 @@ sbt "runMain smol.runServer"
 sbt "runMain smol.runServer --port 8080 --dir dist"
 
 # All available options
-sbt "runMain smol.runServer --port 8080 --dir dist --host 0.0.0.0 --no-log"
+sbt "runMain smol.runServer --port 8080 --dir dist --host 0.0.0.0 --no-log --spa"
 ```
 
 ### Optional: Create a Convenience Alias
@@ -101,6 +101,7 @@ val server = Smol.start(Config(
 | `host` | `String` | `"127.0.0.1"` | Host to bind to (`0.0.0.0` for all interfaces) |
 | `port` | `Int` | `3030` | Port to listen on |
 | `logEnabled` | `Boolean` | `true` | Enable/disable request logging to console |
+| `spa` | `Boolean` | `false` | SPA fallback: serve `index.html` for unmatched extensionless routes (CLI: `--spa`) |
 
 ### Custom Logger
 

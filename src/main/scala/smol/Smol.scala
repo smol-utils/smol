@@ -10,6 +10,7 @@ final case class Config(
     host: String = "127.0.0.1",
     port: Int = 3030,
     logEnabled: Boolean = true,
+    spa: Boolean = false,
 )
 
 trait Logger:
@@ -35,7 +36,8 @@ object Smol:
     val dir  = opt("--dir").getOrElse(base.dir)
     val host = opt("--host").getOrElse(base.host)
     val log  = !args.contains("--no-log")
-    base.copy(port = port, dir = dir, host = host, logEnabled = log)
+    val spa  = args.contains("--spa")
+    base.copy(port = port, dir = dir, host = host, logEnabled = log, spa = spa)
 
   def start(
       config: Config,
@@ -58,25 +60,30 @@ object Smol:
 
         if config.logEnabled then logger.log(s"[REQ] $method $path")
 
-        // Try extensionless .html aliasing first
+        def serveHtml(file: Path): Boolean =
+          val isHead = method == "HEAD"
+          val bytes  = if isHead then Array.emptyByteArray else Files.readAllBytes(file)
+          val h      = ex.getResponseHeaders
+          h.set("Content-Type", "text/html; charset=utf-8")
+          h.set("Cache-Control", "no-store")
+          h.set("X-Content-Type-Options", "nosniff")
+          // sendResponseHeaders: -1 means "no body" (required for HEAD); 0 would mean chunked
+          val responseLength: Long = if isHead then -1L else bytes.length.toLong
+          ex.sendResponseHeaders(200, responseLength)
+          val os = ex.getResponseBody
+          try os.write(bytes)
+          finally os.close()
+          true
+
+        // Extensionless paths: try the .html alias, then (in SPA mode) fall back to index.html.
+        // Paths with an extension are never SPA-rewritten, so missing assets still 404.
         val handled =
           if !path.endsWith("/") && !path.contains(".") then
             val candidate = root.resolve(path.stripPrefix("/") + ".html").normalize()
-            if candidate.startsWith(root) && Files.isRegularFile(candidate) then
-              // Serve the aliased .html file
-              val isHead = method == "HEAD"
-              val bytes  = if isHead then Array.emptyByteArray else Files.readAllBytes(candidate)
-              val h      = ex.getResponseHeaders
-              h.set("Content-Type", "text/html; charset=utf-8")
-              h.set("Cache-Control", "no-store")
-              h.set("X-Content-Type-Options", "nosniff")
-              // sendResponseHeaders: -1 means "no body" (required for HEAD); 0 would mean chunked
-              val responseLength: Long = if isHead then -1L else bytes.length.toLong
-              ex.sendResponseHeaders(200, responseLength)
-              val os = ex.getResponseBody
-              try os.write(bytes)
-              finally os.close()
-              true
+            if candidate.startsWith(root) && Files.isRegularFile(candidate) then serveHtml(candidate)
+            else if config.spa then
+              val index = root.resolve("index.html")
+              if Files.isRegularFile(index) then serveHtml(index) else false
             else false
           else false
 
